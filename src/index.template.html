@@ -172,6 +172,8 @@ function makeLog(ents,seq){
  return cat(out)}
 
 // files: Map nama-file -> fungsi async yang mengembalikan Uint8Array (isi folder db)
+function hardcoreAt(l){try{const b=new Uint8Array(l),[r]=walk(b,11+(b[9]|b[10]<<8),10),n=r.IsHardcore;return n&&n.t===1&&b[n.o]===1?n.o:-1}catch(e){return -1}}
+function patchLevel(l){const b=new Uint8Array(l),o=hardcoreAt(b);if(o<0)return null;b[o]=0;return b}
 function worldSpawn(l){try{const b=new Uint8Array(l),[r]=walk(b,11+(b[9]|b[10]<<8),10);const g=n=>r[n]&&r[n].t===3?new DataView(b.buffer).getInt32(r[n].o,true):null,s=[g('SpawnX'),g('SpawnY'),g('SpawnZ')];return s[0]===null?null:s}catch(e){return null}}
 async function analyze(files,prog,level){
  const PFX=[te.encode('~local_player'),te.encode('player_server_')];
@@ -190,7 +192,7 @@ async function analyze(files,prog,level){
   const main=s==='~local_player',pl={main,n:main?0:++other,kb:e.k,state:'e',info:{},v:null};
   try{const p=patch(e.v,{world});pl.v=e.v;pl.info=p.info;pl.state=p.bytes?'d':'a'}catch(err){}
   players.push(pl)}
- return{players,maxSeq,maxNum,world,canTp:players.some(p=>p.state==='d'&&p.info.canTp)}}
+ return{players,maxSeq,maxNum,world,hc:level?hardcoreAt(level)>=0:false,canTp:players.some(p=>p.state==='d'&&p.info.canTp)}}
 function build(ctx,chosen,opt={}){
  const ents=chosen.map(p=>[p.kb,patch(p.v,{...opt,world:ctx.world}).bytes]);
  return{name:String(ctx.maxNum).padStart(6,'0')+'.log',bytes:makeLog(ents,ctx.maxSeq+1)}}
@@ -198,8 +200,8 @@ function build(ctx,chosen,opt={}){
 <script>
 const $=s=>document.querySelector(s),hearts=$('#hearts'),out=$('#out'),drop=$('#drop'),stat=$('#stat'),barEl=$('#bar');
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
-const L={id:{sub:'Hidupkan lagi karakter yang sudah mati di dunia Minecraft Bedrock. Unggah .mcworld, dapat .mcworld. Unggah .mctemplate, dapat .mctemplate.',dropT:'Pilih atau seret file dunia',dropS:'.mcworld atau .mctemplate',note:'Semua diproses di browser kamu, file tidak dikirim ke server. Yang berubah hanya data pemain yang kamu pilih. Dunia dan inventaris tidak disentuh, dan pack hanya dihapus kalau opsinya dicentang. Simpan cadangan dunia aslinya.',open:'Membuka',scan:'Memindai database',notZip:'File ini bukan arsip .mcworld atau .mctemplate yang valid.',notW:'Ini bukan dunia Bedrock: folder db tidak ditemukan.',noData:'Data pemain tidak ditemukan di dunia ini.',dead:'Mati',alive:'Sudah hidup',bad:'Data tidak terbaca',died:'Mati di',lv:'Level',packs:'Hapus resource pack dan behavior pack',packsH:'Kosongkan daftar pack dan hapus foldernya',clean:'Isi ulang lapar dan bersihkan efek',cleanH:'Lapar, saturasi, udara, dan efek ramuan dinormalkan',tp:'Pindahkan ke titik spawn',tpH:'Berguna kalau matinya di lava, void, atau dikepung mob',tpNo:'Titik spawn tidak ditemukan di dunia ini',go:'Hidupkan dan unduh',pick:'Pilih minimal satu pemain yang mau dihidupkan.',prep:'Menyiapkan perubahan…',pack:'Mengemas ulang…',done:'Selesai. {n} pemain dihidupkan.',dl:'Unduh',noDead:'Tidak ada pemain yang mati, jadi file tidak perlu diubah.',err:'Gagal membaca file.',pErr:'Gagal mengemas file.',p1:'Pemain utama',p2:'Pemain lain',allAlive:'Semua pemain di dunia ini masih hidup, jadi tidak perlu direvive.',sum:'{d} mati, {a} hidup',revived:'Dihidupkan',btn:'ID 🇮🇩'},
-en:{sub:'Bring dead characters back to life in Minecraft Bedrock worlds. Upload a .mcworld, get a .mcworld. Upload a .mctemplate, get a .mctemplate.',dropT:'Choose or drop a world file',dropS:'.mcworld or .mctemplate',note:'Everything runs in your browser, nothing is uploaded. Only the player data you pick is changed. The world and inventory are untouched, and packs are removed only if you tick that option. Keep a backup of the original world.',open:'Opening',scan:'Scanning database',notZip:'This is not a valid .mcworld or .mctemplate archive.',notW:'This is not a Bedrock world: no db folder found.',noData:'No player data found in this world.',dead:'Dead',alive:'Already alive',bad:'Unreadable data',died:'Died at',lv:'Level',packs:'Remove resource and behavior packs',packsH:'Empties the pack lists and deletes the folders',clean:'Refill hunger and clear effects',cleanH:'Hunger, saturation, air and potion effects return to normal',tp:'Move to spawn point',tpH:'Useful if they died in lava, the void or a mob crowd',tpNo:'No spawn point found in this world',go:'Revive and download',pick:'Pick at least one player to revive.',prep:'Preparing changes…',pack:'Repacking…',done:'Done. {n} player(s) revived.',dl:'Download',noDead:'No player is dead, so the file needs no change.',err:'Could not read the file.',pErr:'Could not pack the file.',p1:'Main player',p2:'Other player',allAlive:'All players in this world are alive, so no revive is needed.',sum:'{d} dead, {a} alive',revived:'Revived',btn:'EN 🇬🇧'}};
+const L={id:{sub:'Hidupkan lagi karakter yang sudah mati di dunia Minecraft Bedrock. Unggah .mcworld, dapat .mcworld. Unggah .mctemplate, dapat .mctemplate.',dropT:'Pilih atau seret file dunia',dropS:'.mcworld atau .mctemplate',note:'Semua diproses di browser kamu, file tidak dikirim ke server. Yang berubah hanya data pemain yang kamu pilih. Dunia dan inventaris tidak disentuh. Pack dan mode hardcore hanya diubah kalau opsinya dicentang. Simpan cadangan dunia aslinya.',open:'Membuka',scan:'Memindai database',notZip:'File ini bukan arsip .mcworld atau .mctemplate yang valid.',notW:'Ini bukan dunia Bedrock: folder db tidak ditemukan.',noData:'Data pemain tidak ditemukan di dunia ini.',dead:'Mati',alive:'Sudah hidup',bad:'Data tidak terbaca',died:'Mati di',lv:'Level',packs:'Hapus resource pack dan behavior pack',packsH:'Kosongkan daftar pack dan hapus foldernya',clean:'Isi ulang lapar dan bersihkan efek',cleanH:'Lapar, saturasi, udara, dan efek ramuan dinormalkan',tp:'Pindahkan ke titik spawn',tpH:'Berguna kalau matinya di lava, void, atau dikepung mob',tpNo:'Titik spawn tidak ditemukan di dunia ini',go:'Hidupkan dan unduh',pick:'Pilih minimal satu pemain yang mau dihidupkan.',prep:'Menyiapkan perubahan…',pack:'Mengemas ulang…',done:'Selesai. {n} pemain dihidupkan.',dl:'Unduh',noDead:'Tidak ada pemain yang mati, jadi file tidak perlu diubah.',err:'Gagal membaca file.',pErr:'Gagal mengemas file.',p1:'Pemain utama',p2:'Pemain lain',hc:'Matikan mode hardcore',hcH:'Dunia ini hardcore. Mengubah level.dat supaya karakter tidak terkunci kalau mati lagi',big:'Dunia ini besar. Kalau lambat atau gagal, coba di komputer.',allAlive:'Semua pemain di dunia ini masih hidup, jadi tidak perlu direvive.',sum:'{d} mati, {a} hidup',revived:'Dihidupkan',btn:'ID 🇮🇩'},
+en:{sub:'Bring dead characters back to life in Minecraft Bedrock worlds. Upload a .mcworld, get a .mcworld. Upload a .mctemplate, get a .mctemplate.',dropT:'Choose or drop a world file',dropS:'.mcworld or .mctemplate',note:'Everything runs in your browser, nothing is uploaded. Only the player data you pick is changed. The world and inventory are untouched. Packs and hardcore mode change only if you tick those options. Keep a backup of the original world.',open:'Opening',scan:'Scanning database',notZip:'This is not a valid .mcworld or .mctemplate archive.',notW:'This is not a Bedrock world: no db folder found.',noData:'No player data found in this world.',dead:'Dead',alive:'Already alive',bad:'Unreadable data',died:'Died at',lv:'Level',packs:'Remove resource and behavior packs',packsH:'Empties the pack lists and deletes the folders',clean:'Refill hunger and clear effects',cleanH:'Hunger, saturation, air and potion effects return to normal',tp:'Move to spawn point',tpH:'Useful if they died in lava, the void or a mob crowd',tpNo:'No spawn point found in this world',go:'Revive and download',pick:'Pick at least one player to revive.',prep:'Preparing changes…',pack:'Repacking…',done:'Done. {n} player(s) revived.',dl:'Download',noDead:'No player is dead, so the file needs no change.',err:'Could not read the file.',pErr:'Could not pack the file.',p1:'Main player',p2:'Other player',hc:'Turn off hardcore mode',hcH:'This world is hardcore. Edits level.dat so the character is not locked out if they die again',big:'This world is large. If it is slow or fails, try on a computer.',allAlive:'All players in this world are alive, so no revive is needed.',sum:'{d} dead, {a} alive',revived:'Revived',btn:'EN 🇬🇧'}};
 let lang=/^id/i.test(navigator.language||'id')?'id':'en';
 const t=k=>L[lang][k];
 function applyLang(){document.documentElement.lang=lang;document.querySelectorAll('[data-i]').forEach(e=>e.textContent=t(e.dataset.i));$('#lang').textContent=t('btn');if(stat.dataset.k==='done')stat.textContent=t('done').replace('{n}',stat.dataset.n);document.querySelectorAll('a.btn[data-n]').forEach(a=>a.textContent=t('dl')+' '+a.dataset.n);if(ctx&&out.querySelector('ul'))show()}
@@ -224,7 +226,7 @@ async function handle(file){
   for(const n of Object.keys(zip.files)){const z=zip.files[n];if(n.startsWith(pre)&&!z.dir&&!n.slice(pre.length).includes('/'))files.set(n.slice(pre.length),()=>z.async('uint8array'))}
   const lv=zip.file(pre.slice(0,-3)+'level.dat'),level=lv?await lv.async('uint8array'):null;
   ctx=await analyze(files,(i,n)=>bar(10+80*i/n,t('scan')+' ('+i+'/'+n+')'),level);
-  if(!ctx.players.length)throw Error(t('noData'));
+  if(!ctx.players.length)throw Error(t('noData'));ctx.big=file.size>2e8;
   barEl.hidden=true;stat.hidden=true;show();
  }catch(e){ctx=null;bar(null,e.message||t('err'),'err')}
 }
@@ -234,22 +236,23 @@ function show(){
   return `<li><label><input type="checkbox" data-i2="${i}" ${p.state==='d'?'checked':'disabled'}><span>${name}<small>${pos}${lv}</small></span></label><em class="${ST[p.state][1]}">${t(ST[p.state][0])}</em></li>`}).join('');
  const opt=(id,on,dis,k,hk)=>`<label class="opt"><input type="checkbox" id="${id}" ${on?'checked':''} ${dis?'disabled':''}><span>${t(k)}<small>${t(hk)}</small></span></label>`;
  const msg=nd?`<p class="msg">${t('sum').replace('{d}',nd).replace('{a}',na)}</p>`:ctx.done?'':`<p class="msg ${na===ps.length?'ok':''}">${t(na===ps.length?'allAlive':'noDead')}</p>`;
- out.innerHTML=msg+`<ul>${rows}</ul>`+(nd?opt('packs',0,0,'packs','packsH')+opt('clean',1,0,'clean','cleanH')+opt('tp',0,!ctx.canTp,'tp',ctx.canTp?'tpH':'tpNo')+`<button class="btn" id="go">${t('go')}</button>`:'');
+ out.innerHTML=(ctx.big?`<p class="msg">${t('big')}</p>`:'')+msg+`<ul>${rows}</ul>`+(nd?opt('packs',0,0,'packs','packsH')+opt('clean',1,0,'clean','cleanH')+(ctx.hc?opt('hc',0,0,'hc','hcH'):'')+opt('tp',0,!ctx.canTp,'tp',ctx.canTp?'tpH':'tpNo')+`<button class="btn" id="go">${t('go')}</button>`:'');
  const go=$('#go');if(go)go.onclick=run;if(keep)out.append(keep);
 }
 async function run(){
  const chosen=[...out.querySelectorAll('input[data-i2]:checked')].map(c=>ctx.players[+c.dataset.i2]);
  if(!chosen.length){bar(null,t('pick'),'err');return}
- const opt={tp:$('#tp').checked,clean:$('#clean').checked},packs=$('#packs').checked;
+ const opt={tp:$('#tp').checked,clean:$('#clean').checked},packs=$('#packs').checked,hc=!!($('#hc')&&$('#hc').checked);
  $('#go').disabled=true;bar(0,t('prep'));
  try{
   const log=build(ctx,chosen,opt);zip.file(pre+log.name,log.bytes,{createFolders:false});
+  if(hc){const root=pre.slice(0,-3),lz=zip.file(root+'level.dat');if(lz){const np=patchLevel(await lz.async('uint8array'));if(np)zip.file(root+'level.dat',np,{createFolders:false})}}
   if(packs){const root=pre.slice(0,-3);
    for(const f of ['world_resource_packs.json','world_behavior_packs.json']){const z=zip.file(root+f);if(z&&(await z.async('string')).trim()!=='[]')zip.file(root+f,'[]')}
    for(const d of ['resource_packs','behavior_packs'])zip.remove(root+d)}
   const blob=await zip.generateAsync({type:'blob',compression:'DEFLATE',compressionOptions:{level:1}},m=>bar(m.percent,t('pack')+' '+Math.round(m.percent)+'%'));
   const a=document.createElement('a');a.className='btn';a.href=URL.createObjectURL(blob);
-  a.download=fname.replace(/(\.[^.]+)?$/,'_revived$1');a.dataset.n=a.download;a.textContent=t('dl')+' '+a.download;
+  a.download=fname.replace(/(\.[^.]+)?$/,'_revived_'+new Date().toISOString().slice(0,10).replace(/-/g,'')+'$1');a.dataset.n=a.download;a.textContent=t('dl')+' '+a.download;
   if(window.AndroidSave)a.onclick=ev=>{ev.preventDefault();const fr=new FileReader();fr.onload=()=>AndroidSave.save(a.download,fr.result.split(',')[1]);fr.readAsDataURL(blob)};
   chosen.forEach(p=>p.state='r');ctx.done=true;show();bar(null,t('done').replace('{n}',chosen.length),'ok');stat.dataset.k='done';stat.dataset.n=chosen.length;out.append(a);fill();
  }catch(e){bar(null,e.message||t('pErr'),'err');$('#go').disabled=false}

@@ -1,0 +1,69 @@
+name: Release
+
+# Jalan saat ada tag versi, misalnya: git tag v1.0.0 && git push origin v1.0.0
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Pastikan tag sama dengan versionName
+        run: |
+          TAG="${GITHUB_REF_NAME#v}"
+          VER=$(grep -oP "versionName '\K[^']+" android/app/build.gradle)
+          if [ "$TAG" != "$VER" ]; then
+            echo "::error::Tag v$TAG tidak sama dengan versionName $VER di android/app/build.gradle"
+            exit 1
+          fi
+          echo "VER=$VER" >> "$GITHUB_ENV"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Susun halaman web offline
+        run: |
+          npm install --no-audit --no-fund
+          python3 scripts/build.py
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.7
+
+      - name: Bangun APK
+        run: |
+          mkdir -p android/app/src/main/assets
+          cp dist/index.html android/app/src/main/assets/index.html
+          gradle -p android assembleDebug
+
+      - name: Siapkan berkas rilis dan checksum
+        run: |
+          mkdir -p out
+          cp android/app/build/outputs/apk/debug/app-debug.apk "out/bedrock-hardcore-reviver-v${VER}.apk"
+          cp dist/index.html out/index.html
+          cd out
+          sha256sum "bedrock-hardcore-reviver-v${VER}.apk" index.html > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - name: Buat rilis di GitHub
+        uses: softprops/action-gh-release@v2
+        with:
+          name: Bedrock Hardcore Reviver v${{ env.VER }}
+          body_path: RELEASE_NOTES.md
+          fail_on_unmatched_files: true
+          files: |
+            out/bedrock-hardcore-reviver-v${{ env.VER }}.apk
+            out/index.html
+            out/SHA256SUMS.txt

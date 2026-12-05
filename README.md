@@ -30,7 +30,7 @@ Folder `android/` berisi pembungkus WebView. Workflow **Build APK** menyusun hal
 
 1. Ubah `versionName` (dan `versionCode`) di `android/app/build.gradle` untuk versi baru.
 2. Push ke `main`: APK muncul di Actions sebagai artifact.
-3. Atau buat tag, misalnya `git tag v1.0 && git push origin v1.0`: APK dan `index.html` otomatis terlampir di halaman Releases.
+3. Atau buat tag, misalnya `git tag v1.0.0 && git push origin v1.0.0`: APK dan `index.html` otomatis terlampir di halaman Releases.
 
 APK ditandatangani dengan kunci debug, cukup untuk dipasang langsung di HP.
 

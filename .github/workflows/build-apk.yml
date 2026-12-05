@@ -1,0 +1,68 @@
+name: Build APK
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Susun halaman web offline
+        run: |
+          npm install --no-audit --no-fund
+          python3 scripts/build.py
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bedrock-hardcore-reviver-web
+          path: dist/index.html
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.7
+
+      - name: Salin halaman web ke aset aplikasi
+        run: |
+          mkdir -p android/app/src/main/assets
+          cp dist/index.html android/app/src/main/assets/index.html
+
+      - name: Bangun APK
+        run: gradle -p android assembleDebug
+
+      - name: Beri nama APK sesuai versi
+        id: ver
+        run: |
+          VER=$(grep -oP "versionName '\K[^']+" android/app/build.gradle)
+          mkdir -p out
+          cp android/app/build/outputs/apk/debug/app-debug.apk "out/bedrock-hardcore-reviver-v${VER}.apk"
+          echo "ver=$VER" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bedrock-hardcore-reviver-v${{ steps.ver.outputs.ver }}
+          path: out/bedrock-hardcore-reviver-v${{ steps.ver.outputs.ver }}.apk
+
+      - name: Rilis di GitHub (khusus tag v*)
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            out/*.apk
+            dist/index.html

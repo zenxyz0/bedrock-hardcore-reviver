@@ -1,0 +1,9 @@
+node_modules/
+dist/
+out/
+.gradle/
+build/
+local.properties
+*.iml
+.idea/
+android/app/src/main/assets/index.html

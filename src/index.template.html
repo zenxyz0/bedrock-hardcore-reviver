@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bedrock Hardcore Reviver</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 9'><path fill='%23e5382d' d='M1 1h3v1h1V1h3v1h1v3H8v1H7v1H6v1H5v1H4V8H3V7H2V6H1V5H0V2h1z'/></svg>">
+<style>
+/* Font piksel (Pixelify Sans, OFL). Untuk font Minecraft sendiri, pasang @font-face bernama "Minecraft" di sini. */
+@font-face{font-family:"Pixelify Sans";src:url(data:font/woff;base64,__FONT_B64__) format("woff");font-weight:400 700}
+:root{--f:"Minecraft","Monocraft","Pixelify Sans",ui-monospace,Menlo,Consolas,monospace;--bg:#171a24;--panel:#222738;--line:#363c54;--ink:#ece9f5;--dim:#a29fb8;--heart:#e5382d;--gold:#f2c14e;--moss:#7ccb78;--bad:#ff8a80;color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:17px/1.5 var(--f);font-variant-ligatures:none;font-feature-settings:'liga' 0,'clig' 0;min-height:100vh;
+ background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);background-size:48px 48px;background-position:-1px -1px}
+body::before{content:"";position:fixed;inset:0;background:radial-gradient(ellipse at 30% 0%,transparent 0%,var(--bg) 75%);pointer-events:none}
+main{position:relative;max-width:640px;margin:0 auto;padding:max(40px,env(safe-area-inset-top)) 20px max(48px,env(safe-area-inset-bottom))}
+h1{font:500 clamp(34px,9vw,54px)/1.02 var(--f);text-shadow:3px 3px 0 #0b0d13;font-variant-ligatures:none;margin:0 0 14px;letter-spacing:.5px}
+.sub{color:var(--dim);margin:0 0 30px;max-width:46ch}
+.hearts{display:flex;gap:4px;margin:0 0 22px}
+.hearts svg{width:clamp(22px,7.4vw,34px);height:auto;fill:#323752}
+.hearts svg .hl{fill:transparent}
+.hearts svg.on{fill:var(--heart);animation:pop .22s ease-out}
+.hearts svg.on .hl{fill:#ffa49c}
+@keyframes pop{50%{transform:scale(1.25)}}
+.drop{display:block;background:var(--panel);border:2px dashed var(--line);padding:34px 22px;cursor:pointer;transition:border-color .15s,background .15s}
+.drop:hover,.drop.over,.drop:focus-within{border-color:var(--gold);background:#272d42}
+.drop:focus-within{outline:2px solid var(--gold);outline-offset:3px}
+.drop input{position:absolute;opacity:0;width:1px;height:1px}
+.drop b{display:block;font:500 22px var(--f);text-shadow:2px 2px 0 #0b0d13;font-variant-ligatures:none;margin-bottom:4px}
+.drop span{color:var(--dim);font-size:14px}
+#out{margin-top:22px}
+.msg{padding:12px 14px;border-left:4px solid var(--line);background:var(--panel);margin:0 0 12px}
+.msg.err{border-color:var(--bad)}
+.msg.ok{border-color:var(--moss)}
+ul{list-style:none;margin:0 0 16px;padding:0}
+li{display:flex;justify-content:space-between;gap:12px;padding:10px 14px;background:var(--panel);border-bottom:1px solid var(--bg)}
+li em{font-style:normal;font-weight:600}
+li .r{color:var(--moss)}li .a{color:var(--dim)}li .e{color:var(--bad)}
+.btn{display:inline-block;background:var(--gold);color:#241c05;font:500 19px var(--f);font-variant-ligatures:none;padding:12px 20px;border:0;text-decoration:none;cursor:pointer;box-shadow:0 4px 0 #a47c1c}
+.btn:hover{background:#ffd266}.btn:active{transform:translateY(3px);box-shadow:0 1px 0 #a47c1c}
+.btn:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+.note{color:var(--dim);font-size:14px;margin:26px 0 0;max-width:52ch}
+[hidden]{display:none!important}
+button,input{font-family:inherit}
+.top{display:flex;justify-content:flex-end;margin:0 0 6px}
+.lang{font:inherit;background:var(--panel);color:var(--ink);border:2px solid var(--line);padding:4px 12px;cursor:pointer}
+.lang:hover{border-color:var(--gold)}.lang:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.bar{height:8px;background:var(--panel);margin:0 0 14px}
+.bar i{display:block;height:100%;width:0;background:var(--gold);transition:width .15s}
+li label{display:flex;gap:10px;cursor:pointer;flex:1}
+li small{display:block;color:var(--dim);font-size:13px}
+.opt{display:flex;gap:10px;margin:0 0 18px;cursor:pointer}
+input[type=checkbox]{accent-color:var(--gold);width:18px;height:18px;margin-top:3px;flex:none}
+.btn:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+ <div class="top"><button class="lang" id="lang" type="button"></button></div>
+ <h1>Bedrock Hardcore Reviver</h1>
+ <p class="sub" data-i="sub"></p>
+ <div class="hearts" id="hearts" aria-hidden="true"></div>
+ <label class="drop" id="drop">
+  <input type="file" id="file" accept=".mcworld,.mctemplate">
+  <b data-i="dropT"></b>
+  <span data-i="dropS"></span>
+ </label>
+ <div id="stat" class="msg" role="status" hidden style="margin-top:22px"></div>
+ <div class="bar" id="bar" hidden><i></i></div>
+ <div id="out"></div>
+ <p class="note" data-i="note"></p>
+</main>
+
+<!--JSZIP-->
+<script id="core">
+const td=new TextDecoder(),te=new TextEncoder();
+const u32=(b,o)=>(b[o]|b[o+1]<<8|b[o+2]<<16|b[o+3]<<24)>>>0;
+const cat=a=>{let n=0;for(const x of a)n+=x.length;const r=new Uint8Array(n);let o=0;for(const x of a){r.set(x,o);o+=x.length}return r};
+const cmp=(a,b)=>{const n=Math.min(a.length,b.length);for(let i=0;i<n;i++)if(a[i]!==b[i])return a[i]-b[i];return a.length-b.length};
+const sw=(k,p)=>k.length>=p.length&&cmp(k.subarray(0,p.length),p)===0;
+function vint(b,o){let r=0,m=1;for(;;){const c=b[o++];r+=(c&127)*m;m*=128;if(c<128)break}return[r,o]}
+function wvint(n){const a=[];while(n>=128){a.push(n%128|128);n=Math.floor(n/128)}a.push(n);return a}
+const T=new Uint32Array(256);for(let i=0;i<256;i++){let c=i;for(let k=0;k<8;k++)c=c&1?(c>>>1)^0x82F63B78:c>>>1;T[i]=c>>>0}
+const crc=b=>{let c=-1;for(let i=0;i<b.length;i++)c=T[(c^b[i])&255]^(c>>>8);return(c^-1)>>>0};
+const mk=c=>((((c>>>15)|(c<<17))>>>0)+0xA282EAD8)>>>0;
+
+function readLog(d){const out=[];let o=0,cur=[];
+ while(o+7<=d.length){const r=32768-(o%32768);if(r<7){o+=r;continue}
+  const len=d[o+4]|d[o+5]<<8,t=d[o+6];o+=7;const p=d.subarray(o,o+len);o+=len;
+  if(t===1)out.push(p);else if(t===2)cur=[p];else if(t===3)cur.push(p);else if(t===4){cur.push(p);out.push(cat(cur));cur=[]}}
+ return out}
+function* batch(r){const seq=Number(new DataView(r.buffer,r.byteOffset,r.length).getBigUint64(0,true)),n=u32(r,8);let o=12;
+ for(let i=0;i<n;i++){const t=r[o++];let l;[l,o]=vint(r,o);const k=r.subarray(o,o+l);o+=l;let v=null;
+  if(t===1){[l,o]=vint(r,o);v=r.subarray(o,o+l);o+=l}yield[seq+i,t,k,v]}}
+function readManifest(d){const m={log:0,next:0,last:0};
+ for(const r of readLog(d)){let o=0;while(o<r.length){let t,x;[t,o]=vint(r,o);
+  if(t===1){[x,o]=vint(r,o);o+=x}
+  else if(t===2||t===3||t===4||t===9){[x,o]=vint(r,o);if(t===2)m.log=Math.max(m.log,x);if(t===3)m.next=Math.max(m.next,x);if(t===4)m.last=Math.max(m.last,x)}
+  else if(t===5){[x,o]=vint(r,o);[x,o]=vint(r,o);o+=x}
+  else if(t===6){[x,o]=vint(r,o);[x,o]=vint(r,o)}
+  else if(t===7){for(let i=0;i<4;i++)[x,o]=vint(r,o);o+=x;[x,o]=vint(r,o);o+=x}
+  else break}}
+ return m}
+
+function snappy(b){let[n,o]=vint(b,0);const out=new Uint8Array(n);let p=0;
+ while(o<b.length){const t=b[o++],k=t&3;
+  if(k===0){let l=t>>2;if(l>=60){const c=l-59;l=0;for(let i=0;i<c;i++)l|=b[o++]<<(8*i)}l++;out.set(b.subarray(o,o+l),p);p+=l;o+=l}
+  else{let l,f;if(k===1){l=4+((t>>2)&7);f=((t>>5)<<8)|b[o++]}else if(k===2){l=1+(t>>2);f=b[o]|b[o+1]<<8;o+=2}else{l=1+(t>>2);f=u32(b,o);o+=4}
+   for(let i=0;i<l;i++,p++)out[p]=out[p-f]}}
+ return out}
+async function inflate(b,fmt){const s=new Blob([b]).stream().pipeThrough(new DecompressionStream(fmt));return new Uint8Array(await new Response(s).arrayBuffer())}
+async function block(d,off,size){const t=d[off+size],raw=d.subarray(off,off+size);
+ if((t===2||t===4)&&typeof DecompressionStream==='undefined')throw Error('Browser tidak mendukung DecompressionStream / Browser lacks DecompressionStream');
+ if(t===0)return raw;if(t===1)return snappy(raw);
+ if(t===2||t===4){try{return await inflate(raw,t===4?'deflate-raw':'deflate')}catch(e){return inflate(raw,t===4?'deflate':'deflate-raw')}}
+ throw Error('Kompresi tabel tidak dikenal: '+t)}
+function entries(b){const nr=u32(b,b.length-4),end=b.length-4-4*nr,out=[];let o=0,key=new Uint8Array(0);
+ while(o<end){let s,n,v;[s,o]=vint(b,o);[n,o]=vint(b,o);[v,o]=vint(b,o);key=cat([key.subarray(0,s),b.subarray(o,o+n)]);o+=n;out.push([key,b.subarray(o,o+v)]);o+=v}
+ return out}
+async function tableFind(d,pre){
+ const f=d.subarray(d.length-48);let o=0,x,io,is;[x,o]=vint(f,0);[x,o]=vint(f,o);[io,o]=vint(f,o);[is,o]=vint(f,o);
+ const idx=entries(await block(d,io,is)),res=[];
+ for(const[ik,hv]of idx){const last=ik.subarray(0,ik.length-8);if(cmp(last,pre)<0&&!sw(last,pre))continue;
+  let bo,bs,q;[bo,q]=vint(hv,0);[bs,q]=vint(hv,q);
+  for(const[k,v]of entries(await block(d,bo,bs))){if(k.length<8)continue;const uk=k.subarray(0,k.length-8);
+   if(sw(uk,pre)){const tag=new DataView(k.buffer,k.byteOffset+k.length-8,8).getBigUint64(0,true);res.push([uk,Number(tag>>8n),Number(tag&255n),v])}}
+  if(!sw(last,pre)&&cmp(last,pre)>0)break}
+ return res}
+
+function walk(b,o,t){switch(t){
+ case 1:return[null,o+1];case 2:return[null,o+2];case 3:case 5:return[null,o+4];case 4:case 6:return[null,o+8];
+ case 7:return[null,o+4+u32(b,o)];case 8:return[null,o+2+(b[o]|b[o+1]<<8)];
+ case 11:return[null,o+4+4*u32(b,o)];case 12:return[null,o+4+8*u32(b,o)];
+ case 9:{const et=b[o],n=u32(b,o+1);let p=o+5;const items=[],offs=[];for(let i=0;i<n;i++){offs.push(p);const[x,e]=walk(b,p,et);items.push(x);p=e}return[{items,offs},p]}
+ case 10:{const c={};for(;;){const tt=b[o++];if(tt===0)break;const nl=b[o]|b[o+1]<<8,nm=td.decode(b.subarray(o+2,o+2+nl));o+=2+nl;const[x,e]=walk(b,o,tt);c[nm]={t:tt,o,x,e};o=e}return[c,o]}}
+ throw Error('Tag NBT tidak dikenal: '+t)}
+// Ubah nilai pemain. bytes kosong bila pemain tidak mati. opt: {tp, clean, world}
+function patch(v,opt={}){let b=new Uint8Array(v);const dv=new DataView(b.buffer);
+ const[r]=walk(b,3+(b[1]|b[2]<<8),10);
+ const str=n=>td.decode(b.subarray(n.o+2,n.o+2+(b[n.o]|b[n.o+1]<<8)));
+ const attr=n=>r.Attributes&&r.Attributes.x.items.find(a=>a.Name&&str(a.Name)===n);
+ const fv=(a,k)=>dv.getFloat32(a[k].o,true),sf=(a,k,x)=>dv.setFloat32(a[k].o,x,true);
+ const hp=attr('minecraft:health'),hcur=hp&&hp.Current?fv(hp,'Current'):null;
+ const dead=(r.Dead&&r.Dead.t===1&&b[r.Dead.o]===1)||(hcur!==null&&hcur<=0);
+ const gi=n=>r[n]&&r[n].t===3?dv.getInt32(r[n].o,true):null;
+ const ok=s=>s&&s[0]!==null&&s[0]!==-2147483648&&s[1]>-64&&s[1]<320;
+ const own=[gi('SpawnX'),gi('SpawnY'),gi('SpawnZ')],sp=ok(own)&&gi('SpawnDimension')===0?own:ok(opt.world)?opt.world:null;
+ const info={x:gi('DeathPositionX'),y:gi('DeathPositionY'),z:gi('DeathPositionZ'),lv:gi('PlayerLevel'),canTp:!!(sp&&r.Pos)};
+ if(!dead)return{info};
+ if(r.Dead&&r.Dead.t===1)b[r.Dead.o]=0;
+ if(r.DeathTime){if(r.DeathTime.t===2)dv.setInt16(r.DeathTime.o,0,true);else if(r.DeathTime.t===3)dv.setInt32(r.DeathTime.o,0,true)}
+ if(hp&&hp.Current){const base=hp.Base?fv(hp,'Base'):20;sf(hp,'Current',base>0?base:20)}
+ if(opt.tp&&info.canTp){const f=r.Pos.x.offs;[sp[0]+.5,sp[1]+1.62,sp[2]+.5].forEach((n,i)=>dv.setFloat32(f[i],n,true));if(r.DimensionId&&r.DimensionId.t===3)dv.setInt32(r.DimensionId.o,0,true)}
+ if(opt.clean){const hu=attr('minecraft:player.hunger'),sa=attr('minecraft:player.saturation'),ex=attr('minecraft:player.exhaustion');
+  if(hu&&hu.Current)sf(hu,'Current',hu.DefaultMax?fv(hu,'DefaultMax'):20);
+  if(sa&&sa.Current&&sa.Base)sf(sa,'Current',fv(sa,'Base'));
+  if(ex&&ex.Current)sf(ex,'Current',0);
+  if(r.Air&&r.Air.t===2)dv.setInt16(r.Air.o,300,true);
+  const ae=r.ActiveEffects;if(ae&&ae.x.items.length){const h5=new Uint8Array(5);h5[0]=b[ae.o];b=cat([b.subarray(0,ae.o),h5,b.subarray(ae.e)])}}
+ return{info,bytes:b}}
+function makeLog(ents,seq){
+ const h=new Uint8Array(12),dv=new DataView(h.buffer);dv.setBigUint64(0,BigInt(seq),true);dv.setUint32(8,ents.length,true);
+ const parts=[h];for(const[k,v]of ents)parts.push(Uint8Array.of(1,...wvint(k.length)),k,Uint8Array.from(wvint(v.length)),v);
+ const rec=cat(parts),out=[];let o=0,pos=0,first=true;
+ for(;;){let room=32768-(pos%32768);if(room<7){out.push(new Uint8Array(room));pos+=room;room=32768}
+  const n=Math.min(room-7,rec.length-o),last=o+n===rec.length,t=first&&last?1:first?2:last?4:3,body=rec.subarray(o,o+n);
+  const hd=new Uint8Array(7);hd[4]=n&255;hd[5]=n>>8;hd[6]=t;
+  new DataView(hd.buffer).setUint32(0,mk(crc(cat([hd.subarray(6,7),body]))),true);
+  out.push(hd,body);pos+=7+n;o+=n;first=false;if(last)break}
+ return cat(out)}
+
+// files: Map nama-file -> fungsi async yang mengembalikan Uint8Array (isi folder db)
+function worldSpawn(l){try{const b=new Uint8Array(l),[r]=walk(b,11+(b[9]|b[10]<<8),10);const g=n=>r[n]&&r[n].t===3?new DataView(b.buffer).getInt32(r[n].o,true):null,s=[g('SpawnX'),g('SpawnY'),g('SpawnZ')];return s[0]===null?null:s}catch(e){return null}}
+async function analyze(files,prog,level){
+ const PFX=[te.encode('~local_player'),te.encode('player_server_')];
+ const isP=k=>PFX.some(p=>sw(k,p));
+ const cur=files.get('CURRENT');if(!cur)throw Error('File CURRENT tidak ada.');
+ const mf=files.get(td.decode(await cur()).trim());
+ const m=mf?readManifest(await mf()):{next:0,last:0};
+ let maxSeq=m.last,maxNum=m.next,i=0;const best=new Map();
+ const add=(k,seq,t,v)=>{maxSeq=Math.max(maxSeq,seq);const s=td.decode(k),c=best.get(s);if(!c||seq>c.seq)best.set(s,{seq,t,v:v&&new Uint8Array(v),k:new Uint8Array(k)})};
+ for(const[n,get]of files){const num=parseInt(n);if(!isNaN(num))maxNum=Math.max(maxNum,num+1);
+  if(prog){prog(++i,files.size);await new Promise(r=>setTimeout(r))}
+  if(n.endsWith('.log')){for(const r of readLog(await get()))try{for(const[seq,t,k,v]of batch(r)){maxSeq=Math.max(maxSeq,seq);if(isP(k))add(k,seq,t,v)}}catch(e){}}
+  else if(n.endsWith('.ldb')||n.endsWith('.sst')){const d=await get();for(const p of PFX)for(const[k,seq,t,v]of await tableFind(d,p))add(k,seq,t,v)}}
+ const players=[],world=level?worldSpawn(level):null;let other=0;
+ for(const[s,e]of best){if(e.t!==1||!e.v)continue;
+  const main=s==='~local_player',pl={main,n:main?0:++other,kb:e.k,state:'e',info:{},v:null};
+  try{const p=patch(e.v,{world});pl.v=e.v;pl.info=p.info;pl.state=p.bytes?'d':'a'}catch(err){}
+  players.push(pl)}
+ return{players,maxSeq,maxNum,world,canTp:players.some(p=>p.state==='d'&&p.info.canTp)}}
+function build(ctx,chosen,opt={}){
+ const ents=chosen.map(p=>[p.kb,patch(p.v,{...opt,world:ctx.world}).bytes]);
+ return{name:String(ctx.maxNum).padStart(6,'0')+'.log',bytes:makeLog(ents,ctx.maxSeq+1)}}
+</script>
+<script>
+const $=s=>document.querySelector(s),hearts=$('#hearts'),out=$('#out'),drop=$('#drop'),stat=$('#stat'),barEl=$('#bar');
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const L={id:{sub:'Hidupkan lagi karakter yang sudah mati di dunia Minecraft Bedrock. Unggah .mcworld, dapat .mcworld. Unggah .mctemplate, dapat .mctemplate.',dropT:'Pilih atau seret file dunia',dropS:'.mcworld atau .mctemplate',note:'Semua diproses di browser kamu, file tidak dikirim ke server. Yang berubah hanya data pemain yang kamu pilih. Dunia dan inventaris tidak disentuh, dan pack hanya dihapus kalau opsinya dicentang. Simpan cadangan dunia aslinya.',open:'Membuka',scan:'Memindai database',notZip:'File ini bukan arsip .mcworld atau .mctemplate yang valid.',notW:'Ini bukan dunia Bedrock: folder db tidak ditemukan.',noData:'Data pemain tidak ditemukan di dunia ini.',dead:'Mati',alive:'Sudah hidup',bad:'Data tidak terbaca',died:'Mati di',lv:'Level',packs:'Hapus resource pack dan behavior pack',packsH:'Kosongkan daftar pack dan hapus foldernya',clean:'Isi ulang lapar dan bersihkan efek',cleanH:'Lapar, saturasi, udara, dan efek ramuan dinormalkan',tp:'Pindahkan ke titik spawn',tpH:'Berguna kalau matinya di lava, void, atau dikepung mob',tpNo:'Titik spawn tidak ditemukan di dunia ini',go:'Hidupkan dan unduh',pick:'Pilih minimal satu pemain yang mau dihidupkan.',prep:'Menyiapkan perubahan…',pack:'Mengemas ulang…',done:'Selesai. {n} pemain dihidupkan.',dl:'Unduh',noDead:'Tidak ada pemain yang mati, jadi file tidak perlu diubah.',err:'Gagal membaca file.',pErr:'Gagal mengemas file.',p1:'Pemain utama',p2:'Pemain lain',allAlive:'Semua pemain di dunia ini masih hidup, jadi tidak perlu direvive.',sum:'{d} mati, {a} hidup',revived:'Dihidupkan',btn:'ID 🇮🇩'},
+en:{sub:'Bring dead characters back to life in Minecraft Bedrock worlds. Upload a .mcworld, get a .mcworld. Upload a .mctemplate, get a .mctemplate.',dropT:'Choose or drop a world file',dropS:'.mcworld or .mctemplate',note:'Everything runs in your browser, nothing is uploaded. Only the player data you pick is changed. The world and inventory are untouched, and packs are removed only if you tick that option. Keep a backup of the original world.',open:'Opening',scan:'Scanning database',notZip:'This is not a valid .mcworld or .mctemplate archive.',notW:'This is not a Bedrock world: no db folder found.',noData:'No player data found in this world.',dead:'Dead',alive:'Already alive',bad:'Unreadable data',died:'Died at',lv:'Level',packs:'Remove resource and behavior packs',packsH:'Empties the pack lists and deletes the folders',clean:'Refill hunger and clear effects',cleanH:'Hunger, saturation, air and potion effects return to normal',tp:'Move to spawn point',tpH:'Useful if they died in lava, the void or a mob crowd',tpNo:'No spawn point found in this world',go:'Revive and download',pick:'Pick at least one player to revive.',prep:'Preparing changes…',pack:'Repacking…',done:'Done. {n} player(s) revived.',dl:'Download',noDead:'No player is dead, so the file needs no change.',err:'Could not read the file.',pErr:'Could not pack the file.',p1:'Main player',p2:'Other player',allAlive:'All players in this world are alive, so no revive is needed.',sum:'{d} dead, {a} alive',revived:'Revived',btn:'EN 🇬🇧'}};
+let lang=/^id/i.test(navigator.language||'id')?'id':'en';
+const t=k=>L[lang][k];
+function applyLang(){document.documentElement.lang=lang;document.querySelectorAll('[data-i]').forEach(e=>e.textContent=t(e.dataset.i));$('#lang').textContent=t('btn');if(stat.dataset.k==='done')stat.textContent=t('done').replace('{n}',stat.dataset.n);document.querySelectorAll('a.btn[data-n]').forEach(a=>a.textContent=t('dl')+' '+a.dataset.n);if(ctx&&out.querySelector('ul'))show()}
+$('#lang').onclick=()=>{lang=lang==='id'?'en':'id';applyLang()};
+const bm=['.........','.XXX.XXX.','XXXXXXXXX','XXXXXXXXX','XXXXXXXXX','.XXXXXXX.','..XXXXX..','...XXX...','....X....'];
+let px='';bm.forEach((r,y)=>[...r].forEach((c,x)=>{if(c==='X')px+=`<rect x="${x}" y="${y}" width="1" height="1"/>`}));
+for(let i=0;i<10;i++)hearts.insertAdjacentHTML('beforeend',`<svg viewBox="0 0 9 9" shape-rendering="crispEdges">${px}<rect class="hl" x="1" y="2" width="1" height="1"/><rect class="hl" x="2" y="1" width="1" height="1"/></svg>`);
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+async function fill(){for(const h of hearts.children){await wait(reduce?0:90);h.classList.add('on')}}
+function bar(p,x,c=''){delete stat.dataset.k;stat.hidden=false;stat.className='msg '+c;stat.textContent=x;barEl.hidden=p==null;if(p!=null)barEl.firstChild.style.width=p+'%'}
+const ST={d:['dead','e'],a:['alive','a'],e:['bad','e'],r:['revived','r']};
+let zip,pre,ctx,fname;
+
+async function handle(file){
+ [...hearts.children].forEach(h=>h.classList.remove('on'));out.innerHTML='';ctx=null;fname=file.name;
+ bar(3,t('open')+' '+file.name+'…');
+ try{
+  zip=await JSZip.loadAsync(file).catch(()=>{throw Error(t('notZip'))});
+  const cur=Object.keys(zip.files).filter(n=>/(^|\/)db\/CURRENT$/.test(n)&&!zip.files[n].dir).sort((a,b)=>a.length-b.length)[0];
+  if(!cur)throw Error(t('notW'));
+  pre=cur.slice(0,-7);const files=new Map();
+  for(const n of Object.keys(zip.files)){const z=zip.files[n];if(n.startsWith(pre)&&!z.dir&&!n.slice(pre.length).includes('/'))files.set(n.slice(pre.length),()=>z.async('uint8array'))}
+  const lv=zip.file(pre.slice(0,-3)+'level.dat'),level=lv?await lv.async('uint8array'):null;
+  ctx=await analyze(files,(i,n)=>bar(10+80*i/n,t('scan')+' ('+i+'/'+n+')'),level);
+  if(!ctx.players.length)throw Error(t('noData'));
+  barEl.hidden=true;stat.hidden=true;show();
+ }catch(e){ctx=null;bar(null,e.message||t('err'),'err')}
+}
+function show(){
+ const keep=out.querySelector('a.btn[download]'),ps=ctx.players,nd=ps.filter(p=>p.state==='d').length,na=ps.filter(p=>p.state==='a'||p.state==='r').length;
+ const rows=ps.map((p,i)=>{const f=p.info,pos=p.state==='d'&&f.x!==null?`${t('died')} X ${f.x}, Y ${f.y}, Z ${f.z}. `:'',lv=f.lv!==null?`${t('lv')} ${f.lv}.`:'',name=p.main?t('p1'):t('p2')+' '+p.n;
+  return `<li><label><input type="checkbox" data-i2="${i}" ${p.state==='d'?'checked':'disabled'}><span>${name}<small>${pos}${lv}</small></span></label><em class="${ST[p.state][1]}">${t(ST[p.state][0])}</em></li>`}).join('');
+ const opt=(id,on,dis,k,hk)=>`<label class="opt"><input type="checkbox" id="${id}" ${on?'checked':''} ${dis?'disabled':''}><span>${t(k)}<small>${t(hk)}</small></span></label>`;
+ const msg=nd?`<p class="msg">${t('sum').replace('{d}',nd).replace('{a}',na)}</p>`:ctx.done?'':`<p class="msg ${na===ps.length?'ok':''}">${t(na===ps.length?'allAlive':'noDead')}</p>`;
+ out.innerHTML=msg+`<ul>${rows}</ul>`+(nd?opt('packs',0,0,'packs','packsH')+opt('clean',1,0,'clean','cleanH')+opt('tp',0,!ctx.canTp,'tp',ctx.canTp?'tpH':'tpNo')+`<button class="btn" id="go">${t('go')}</button>`:'');
+ const go=$('#go');if(go)go.onclick=run;if(keep)out.append(keep);
+}
+async function run(){
+ const chosen=[...out.querySelectorAll('input[data-i2]:checked')].map(c=>ctx.players[+c.dataset.i2]);
+ if(!chosen.length){bar(null,t('pick'),'err');return}
+ const opt={tp:$('#tp').checked,clean:$('#clean').checked},packs=$('#packs').checked;
+ $('#go').disabled=true;bar(0,t('prep'));
+ try{
+  const log=build(ctx,chosen,opt);zip.file(pre+log.name,log.bytes,{createFolders:false});
+  if(packs){const root=pre.slice(0,-3);
+   for(const f of ['world_resource_packs.json','world_behavior_packs.json']){const z=zip.file(root+f);if(z&&(await z.async('string')).trim()!=='[]')zip.file(root+f,'[]')}
+   for(const d of ['resource_packs','behavior_packs'])zip.remove(root+d)}
+  const blob=await zip.generateAsync({type:'blob',compression:'DEFLATE',compressionOptions:{level:1}},m=>bar(m.percent,t('pack')+' '+Math.round(m.percent)+'%'));
+  const a=document.createElement('a');a.className='btn';a.href=URL.createObjectURL(blob);
+  a.download=fname.replace(/(\.[^.]+)?$/,'_revived$1');a.dataset.n=a.download;a.textContent=t('dl')+' '+a.download;
+  if(window.AndroidSave)a.onclick=ev=>{ev.preventDefault();const fr=new FileReader();fr.onload=()=>AndroidSave.save(a.download,fr.result.split(',')[1]);fr.readAsDataURL(blob)};
+  chosen.forEach(p=>p.state='r');ctx.done=true;show();bar(null,t('done').replace('{n}',chosen.length),'ok');stat.dataset.k='done';stat.dataset.n=chosen.length;out.append(a);fill();
+ }catch(e){bar(null,e.message||t('pErr'),'err');$('#go').disabled=false}
+}
+$('#file').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(f)handle(f)});
+['dragover','drop'].forEach(ev=>addEventListener(ev,e=>e.preventDefault()));
+['dragenter','dragover'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.add('over')}));
+['dragleave','drop'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.remove('over')}));
+drop.addEventListener('drop',e=>{const f=e.dataTransfer.files[0];if(f)handle(f)});
+applyLang();
+</script>
+</body>
+</html>

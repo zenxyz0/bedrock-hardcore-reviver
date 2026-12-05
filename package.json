@@ -1,0 +1,11 @@
+{
+  "name": "bedrock-hardcore-reviver",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Hidupkan karakter mati di dunia Minecraft Bedrock",
+  "scripts": { "build": "python3 scripts/build.py" },
+  "dependencies": {
+    "@fontsource/pixelify-sans": "5.2.5",
+    "jszip": "3.10.1"
+  }
+}
